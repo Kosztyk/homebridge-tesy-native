@@ -18,8 +18,8 @@ MyTESY cloud convectors in Apple Home, implemented from the cloud protocol in th
 
 ## Requirements and device scope
 
-- Node.js **22.12+ within Node 22**, or **Node 24**.
-- Homebridge **1.8+** or **2.x**. Validation uses Homebridge 1.11.1 and 2.4.0 on Node 24.
+- Node.js **22.12+ within Node 22**, **24** or **26**.
+- Homebridge **1.8+ within 1.x** or **2.x**. Choose a Node.js version supported by your Homebridge installation. For Node.js 26, use a compatible Homebridge 2.x release such as 2.6.0.
 - A MyTESY account and compatible internet-connected convector already working with the supplied integration.
 - Outbound HTTPS to `ad.mytesy.com` on port 443 and secure WebSocket access to `mqtt.tesy.com` on port 8083.
 
@@ -27,12 +27,12 @@ This version implements the new MyTESY convector protocol from your integration.
 
 The supplied Home Assistant integration also calculates energy estimates and exposes diagnostic sensors. This plugin provides the HomeKit thermostat and presets; it does not reproduce those energy/history sensors or expose unverified writable controls for UV, lock or anti-frost.
 
-## Install the provided package
+## Installation
 
-Copy `homebridge-tesy-native-1.0.0.tgz` onto your Homebridge host, for example into `/tmp`, then run:
+Search for `homebridge-tesy-native` in the Homebridge UI. To install a local build instead, copy the tarball created by `npm pack` to `/tmp` on your Homebridge host and run the following commands.
 
 ```bash
-sudo npm install -g /tmp/homebridge-tesy-native-1.0.0.tgz
+sudo npm install -g /tmp/homebridge-tesy-native-1.0.2.tgz
 sudo hb-service restart
 ```
 
@@ -134,19 +134,18 @@ Tests use Homebridge's real accessory and characteristic classes. They cover clo
 
 ## Publishing
 
-The metadata targets `Kosztyk/homebridge-tesy-native`. Create that GitHub repository and upload this source if you want to publish it. The plugin name and `homebridge-plugin` / `supports-hap` keywords are included for Homebridge discovery after npm publication.
-
-After pushing your source and testing it, publish from the source directory with your own npm account:
+Maintainers can publish from the tested [source checkout](https://github.com/Kosztyk/homebridge-tesy-native) using an authorized npm account.
 
 ```bash
-npm login
+npm whoami
+npm ci
 npm run check
 npm test
 npm pack --dry-run
 npm publish --access public
 ```
 
-The archive is ready for publication; creating it does not publish to GitHub or npm. Registry availability of the package name must be checked when publishing. No Homebridge verification status is claimed.
+Once the published version is available on npm, create the matching GitHub release and request a new check on [Homebridge issue #1295](https://github.com/homebridge/plugins/issues/1295).
 
 ## References
 

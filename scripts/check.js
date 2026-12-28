@@ -8,8 +8,13 @@ for (const file of files) {
   const r = spawnSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'inherit' });
   if (r.status !== 0) process.exit(r.status || 1);
 }
-for (const file of ['package.json', 'config.schema.json', 'config.example.json']) JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-const pkg = require(path.join(root, 'package.json'));
-const schema = require(path.join(root, 'config.schema.json'));
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+}
+
+const pkg = readJson('package.json');
+const schema = readJson('config.schema.json');
+const example = readJson('config.example.json');
 if (!pkg.keywords.includes('homebridge-plugin') || schema.pluginAlias !== 'TesyNative' || schema.pluginType !== 'platform') throw Error('Invalid Homebridge plugin metadata.');
+if (example.platform !== schema.pluginAlias) throw Error('Example platform must match the Homebridge schema.');
 console.log('JavaScript syntax, JSON and plugin metadata are valid.');
