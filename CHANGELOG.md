@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 — 2026-12-29
+
+- Report No Response and a thermostat fault when an active heating report has an expired, missing or invalid timestamp. Keep idle and Off devices available when only their timestamps are old.
+- Wait for a matching MyTESY report before completing power, setpoint and preset writes. Return a HomeKit communication error if confirmation times out and recover on a later valid report.
+- Ignore polls that began before the command when checking confirmation. Prevent late MQTT connections from sending expired commands.
+- Interpret timezone-free ISO timestamps as UTC and reject unrecognised power or heating values.
+
 ## 1.0.2 — 2026-12-28
 
 - Add Node.js 26 support and keep the existing Node.js 22 and 24 ranges.

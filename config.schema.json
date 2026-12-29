@@ -65,7 +65,7 @@
         "default": 600,
         "minimum": 60,
         "maximum": 7200,
-        "description": "Stop displaying active heating when its device timestamp is too old. Old idle/off timestamps alone do not mark a device offline."
+        "description": "Show No Response if active heating has an older, missing or invalid timestamp. Old timestamps alone are normal for idle or powered-off devices."
       },
       "debug": {
         "title": "Detailed device status logging",

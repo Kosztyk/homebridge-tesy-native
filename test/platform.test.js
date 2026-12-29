@@ -5,6 +5,14 @@ const { TesyPlatform } = require('../lib/platform');
 const { TesyError } = require('../lib/client');
 const { fixture, apiAndLog, ID, MAC } = require('./helpers');
 
+// Supply an independent device report after the MQTT publish callback.
+async function confirm(context, request, changes) {
+  await new Promise(resolve => setImmediate(resolve));
+  Object.assign(context.client.snapshot[MAC].state, changes);
+  await context.platform.refresh();
+  await request;
+}
+
 test('plugin registers the platform alias used by its configuration schema', () => {
   let registration;
   require('../index')({ registerPlatform: (...args) => { registration = args; } });
@@ -24,10 +32,11 @@ test('real Homebridge thermostat exposes only Heat/Off and a 10–30 °C integer
 });
 
 test('HomeKit setters send exact source protocol commands and leave power unchanged on temperature writes', async t => {
-  const { controller, C, client } = await fixture(t);
-  await controller.thermostat.getCharacteristic(C.TargetTemperature).handleSetRequest(24);
+  const context = await fixture(t);
+  const { controller, C, client } = context;
+  await confirm(context, controller.thermostat.getCharacteristic(C.TargetTemperature).handleSetRequest(24), { temp: '24.0' });
   assert.equal(controller.readTargetTemperature(), 24);
-  await controller.thermostat.getCharacteristic(C.TargetHeatingCoolingState).handleSetRequest(C.TargetHeatingCoolingState.OFF);
+  await confirm(context, controller.thermostat.getCharacteristic(C.TargetHeatingCoolingState).handleSetRequest(C.TargetHeatingCoolingState.OFF), { status: 'off' });
   assert.equal(controller.readTargetMode(), C.TargetHeatingCoolingState.OFF);
   assert.deepEqual(client.commands.map(({ command, payload }) => ({ command, payload })), [
     { command: 'setTemp', payload: { temp: 24 } }, { command: 'onOff', payload: { status: 'off' } },
@@ -38,23 +47,24 @@ test('HomeKit setters send exact source protocol commands and leave power unchan
 });
 
 test('presets stay mutually exclusive; disabling the selected preset returns to manual mode', async t => {
-  const { controller, client } = await fixture(t);
-  await controller.setPreset('eco', true);
+  const context = await fixture(t);
+  const { controller, client } = context;
+  await confirm(context, controller.setPreset('eco', true), { mode: 'eco' });
   assert.equal(controller.readPreset('eco'), true);
   assert.equal(controller.readPreset('comfort'), false);
   await controller.setPreset('comfort', false);
   assert.equal(client.commands.length, 1, 'turning off an inactive preset must not send a command');
-  await controller.setPreset('eco', false);
+  await confirm(context, controller.setPreset('eco', false), { mode: 'heating' });
   assert.deepEqual(client.commands.map(c => c.payload), [{ name: 'eco' }, { name: 'heating' }]);
   assert.equal(controller.readTargetMode(), 1, 'preset switching must not turn power off');
 });
 
 test('Heat commands preserve observed active heating without inventing new activity', async t => {
   const active = await fixture(t, {}, { heating: 'on' });
-  await active.controller.setPower(active.C.TargetHeatingCoolingState.HEAT);
+  await confirm(active, active.controller.setPower(active.C.TargetHeatingCoolingState.HEAT), { status: 'on' });
   assert.equal(active.controller.readCurrentMode(), active.C.CurrentHeatingCoolingState.HEAT);
   const idle = await fixture(t, {}, { status: 'off', heating: 'off' });
-  await idle.controller.setPower(idle.C.TargetHeatingCoolingState.HEAT);
+  await confirm(idle, idle.controller.setPower(idle.C.TargetHeatingCoolingState.HEAT), { status: 1 });
   assert.equal(idle.controller.readTargetMode(), idle.C.TargetHeatingCoolingState.HEAT);
   assert.equal(idle.controller.readCurrentMode(), idle.C.CurrentHeatingCoolingState.OFF);
 });
@@ -64,22 +74,24 @@ test('failed commands keep reported state and return a HomeKit communication fai
   client.commandError = new TesyError('Test transport error', 'MQTT');
   await assert.rejects(controller.setTemperature(26), e => e.hapStatus === api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   assert.equal(controller.readTargetTemperature(), 22);
-  assert.equal(controller.pending.size, 0);
+  assert.equal(controller.write, null);
 });
 
-test('old cloud snapshots cannot immediately undo a successful write; unconfirmed writes expire', async t => {
-  const { platform, controller, clock, client, entries } = await fixture(t);
-  await controller.setTemperature(25);
-  await platform.refresh();
-  assert.equal(controller.readTargetTemperature(), 25);
-  clock.value += 16000;
-  await platform.refresh();
+test('the first matching scheduled cloud read confirms a write, cancelling later polls', async t => {
+  const { controller, client } = await fixture(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const request = controller.setTemperature(25);
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(500);
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(controller.readTargetTemperature(), 22);
-  assert.ok(entries.some(([, s]) => s.includes('Cloud has not confirmed temp')));
-  await controller.setTemperature(24);
-  client.snapshot[MAC].state.temp = '24';
-  await platform.refresh();
-  assert.equal(controller.pending.has('temp'), false);
+  client.snapshot[MAC].state.temp = '25';
+  t.mock.timers.tick(1300);
+  await request;
+  assert.equal(controller.readTargetTemperature(), 25);
+  t.mock.timers.tick(30000);
+  assert.equal(client.gets, 3);
+  assert.equal(controller.write, null);
 });
 
 test('short cloud failures preserve availability, a sustained outage fails reads, and recovery works', async t => {
@@ -108,13 +120,13 @@ test('missing devices retain stable accessories but expire instead of claiming f
   assert.equal(api.registrations.length, 1);
 });
 
-test('stale idle devices remain available while stale active heating stops showing Heat', async t => {
+test('stale idle devices remain available while stale active heating reports a communication failure', async t => {
   const { platform, client, clock, controller } = await fixture(t, {}, { updated_at: '2020-01-01 00:00:00' });
   assert.equal(controller.readTargetMode(), 1);
   assert.equal(controller.available(), true);
   client.snapshot[MAC].state.heating = 'on';
   await platform.refresh();
-  assert.equal(controller.readTargetMode(), 0);
+  assert.throws(() => controller.readTargetMode(), e => e.hapStatus === platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   client.snapshot[MAC].state.updated_at = new Date(clock.value).toISOString();
   await platform.refresh();
   assert.equal(controller.readCurrentMode(), 1);
@@ -180,7 +192,8 @@ test('rapid writes are ordered and use the newest control token', async t => {
   client.snapshot[MAC].token = 'refreshed-private-token';
   await platform.refresh();
   firstDone();
-  await Promise.all([a, b]);
+  await confirm({ client, platform }, a, { temp: 23 });
+  await confirm({ client, platform }, b, { temp: 25 });
   assert.deepEqual(sent.map(s => s.payload.temp), [23, 25]);
   assert.equal(sent[1].token, 'refreshed-private-token');
   assert.equal(controller.readTargetTemperature(), 25);

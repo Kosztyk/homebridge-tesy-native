@@ -118,6 +118,20 @@ test('timed-out commands are terminated rather than queued for a later reconnect
   assert.equal(mqtt.calls[0].client.connected, false);
 });
 
+test('an expired write cannot publish when a slow MQTT handshake finishes', async t => {
+  const mqtt = broker({ connectHang: true });
+  const client = new TesyClient(config(), { connect: mqtt.connect });
+  t.after(() => client.close());
+  const abort = new AbortController();
+  const sending = client.sendCommand(snapshot()[MAC], 'onOff', { status: 'on' }, abort.signal);
+  abort.abort();
+  const connection = mqtt.calls[0].client;
+  connection.connected = true;
+  connection.emit('connect');
+  await assert.rejects(sending, { name: 'AbortError' });
+  assert.equal(connection.published.length, 0);
+});
+
 test('missing control metadata and out-of-range values never reach MQTT', async () => {
   const mqtt = broker();
   const client = new TesyClient(config(), { connect: mqtt.connect });

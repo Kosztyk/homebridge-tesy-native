@@ -28,13 +28,19 @@ test('stale idle and off timestamps do not disconnect healthy convectors', () =>
   assert.equal(derivedState({ status: 'off', mode: 'comfort' }, now, 600000).on, false);
 });
 
-test('stale active heating is suppressed just as in the HA integration', () => {
-  assert.deepEqual(derivedState({ status: 'on', heating: 'on', updated_at: '2026-10-22 11:00:00' }, now, 600000), { on: false, heating: false, staleHeating: true });
+test('active heating with an expired, missing or invalid timestamp is unknown', () => {
+  for (const updated_at of ['2026-10-22 11:49:59', undefined, null, '', 'not a date']) {
+    assert.deepEqual(derivedState({ status: 'on', heating: 'on', updated_at }, now, 600000),
+      { on: undefined, heating: undefined, staleHeating: true });
+  }
+  assert.equal(derivedState({ status: 'on', heating: true, updated_at: '2026-10-22 11:50:00' }, now, 600000).heating, true);
   assert.equal(derivedState({ status: 'off', heating: 'on', updated_at: '2026-10-22 12:00:00' }, now, 600000).on, true);
 });
 
 test('cloud timestamps without an offset are parsed as UTC', () => {
   assert.equal(timestamp('2026-10-22 12:00:00'), now);
+  assert.equal(timestamp('2026-10-22T12:00:00'), now);
+  assert.equal(timestamp('2026-10-22 12:00:00.500'), now + 500);
   assert.equal(timestamp('2026-10-22T15:00:00+03:00'), now);
   assert.equal(timestamp('not a timestamp'), undefined);
 });

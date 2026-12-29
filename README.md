@@ -13,7 +13,7 @@ MyTESY cloud convectors in Apple Home, implemented from the cloud protocol in th
 - Restores accessories with stable IDs after a restart, preserving room assignments.
 - Keeps idle devices available even when their device timestamps stop advancing, following the supplied integration.
 - Reuses a secure MQTT connection for commands and polls device status every 30 seconds by default.
-- Bounds optimistic changes and returns to the reported cloud value if a command is not confirmed.
+- Waits for MyTESY to confirm power, temperature and preset changes. Apple Home receives a communication error if confirmation times out.
 - Includes the Homebridge settings schema, ready-to-run JavaScript, tests, lockfile and a GitHub Actions test workflow in the source archive.
 
 ## Requirements and device scope
@@ -32,7 +32,7 @@ The supplied Home Assistant integration also calculates energy estimates and exp
 Search for `homebridge-tesy-native` in the Homebridge UI. To install a local build instead, copy the tarball created by `npm pack` to `/tmp` on your Homebridge host and run the following commands.
 
 ```bash
-sudo npm install -g /tmp/homebridge-tesy-native-1.0.2.tgz
+sudo npm install -g /tmp/homebridge-tesy-native-1.0.3.tgz
 sudo hb-service restart
 ```
 
@@ -111,9 +111,11 @@ Apple Home may group the thermostat and switches into one accessory. Open its ac
 
 Status refreshes are shared across accessories and never overlap. HomeKit reads use the most recent snapshot instead of making one request per characteristic.
 
-An old idle/off device timestamp alone does not produce No Response. A stale timestamp that still claims active heating is treated as inactive, matching the supplied integration. Timestamps without a timezone offset are interpreted as UTC, as in its helper.
+If MyTESY reports active heating and `updated_at` is missing, invalid or older than `staleHeatingAfter` (10 minutes by default), the thermostat and its presets report **No Response**. The plugin also sets the thermostat fault flag and blocks commands until it receives a usable report. The heater may still be hot. An old timestamp alone is normal for an idle or powered-off convector. Timestamps without an offset are interpreted as UTC.
 
-After a successful MQTT publish, the requested values are shown for up to 15 seconds while polls at approximately 1.5, 5 and 16 seconds look for confirmation. Confirmed values stop being optimistic immediately. If MyTESY keeps reporting the previous value, the plugin restores it and logs a warning. A QoS 0 publish callback confirms that the client sent the message; it is not a device acknowledgement. Failed or timed-out commands are never queued for later replay.
+The plugin keeps showing reported values while a command is pending. A write succeeds only when a MyTESY poll started after the MQTT publish reports the requested value for that heater. An Off command also requires that the heater has stopped reporting active heating. The cloud confirms the reported setting, not the physical temperature of the heater.
+
+Each write has an eight-second limit, including any time spent waiting for earlier commands. If MyTESY does not confirm the command, HomeKit receives a communication error and the accessory reports **No Response** until a new poll returns usable data for that heater. A failed send also returns an error. The plugin never automatically resends a failed command.
 
 During a short cloud outage the last snapshot remains readable for the configured grace period. A sustained outage reports No Response. Account errors, network errors and recovery are logged without dumping credential-bearing URLs or device tokens.
 

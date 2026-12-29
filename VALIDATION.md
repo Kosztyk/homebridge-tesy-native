@@ -1,28 +1,30 @@
-# TESY Native 1.0.2 validation
+# TESY Native 1.0.3 validation
 
-Local tests completed on 28 December 2026 for the source archive. Homebridge certification is tracked separately in [issue #1295](https://github.com/homebridge/plugins/issues/1295).
+Tested on 29 December 2026 for [Homebridge review #1295](https://github.com/homebridge/plugins/issues/1295#issuecomment-8180128651). The test environment used real Homebridge characteristics, simulated MyTESY data and a local WebSocket broker. No physical heaters or live MyTESY accounts were used.
+
+## Reproduction on 1.0.2
+
+All 14 files in the npm package matched the GitHub source. A heater that last reported active heating 601 seconds earlier returned Off with no fault. Unconfirmed power, temperature and preset writes returned success and reverted silently after the grace period.
 
 ## Compatibility
 
 | Node.js | Homebridge 1.11.1 | Homebridge 2.6.0 |
 | --- | --- | --- |
-| 22.24.0 | 32 passed | 32 passed |
-| 24.24.0 | 32 passed | 32 passed |
-| 26.15.1 | Outside the supported Node.js range for Homebridge 1.11.1 | 32 passed |
+| 22.24.0 | 42 passed | 42 passed |
+| 24.24.0 | 42 passed | 42 passed |
+| 26.15.1 | Outside the supported Node.js range for Homebridge 1.11.1 | 42 passed |
 
-The suite exercises thermostat and preset behavior, idle and stale states, queued writes, cloud recovery, accessory restoration, configuration and packaging. It uses real Homebridge accessory classes and a local WebSocket broker for MQTT commands.
+The suite ran in the America/Los_Angeles timezone to catch accidental use of the host timezone when parsing MyTESY timestamps.
 
-## Package checks
+## HomeKit behaviour
 
-- The metadata check and npm packaging dry run passed on all three Node.js versions.
-- All 14 files in the installed package matched the source files. The entry point, runtime modules and settings schema matched version 1.0.1 on npm.
-- A syntax tree scan of all seven packaged JavaScript files counted 16 literal module imports and zero dynamic `require()` calls. The developer test harness stays outside the npm package.
-- The settings schema and sample configuration passed JSON Schema validation.
-- The source checkout and a fresh production installation both returned zero findings from `npm audit`. The lockfile uses MQTT.js 5.16.1 and the fresh installation resolved MQTT.js 5.18.1. Both used ws 8.23.4.
-- The fresh installation passed the 32 tests on Node.js 26.15.1 with Homebridge 2.6.0.
+- Active heating with an expired, missing or invalid timestamp returns a HomeKit communication error for the thermostat and its preset switches. The thermostat sets its general fault flag. A usable report clears the fault. Idle and powered-off devices stay available when only their timestamps are old.
+- Power, temperature and preset writes require a matching cloud report from a request started after publishing. A matching report from a poll already in progress cannot confirm the write. Off also requires that the element is no longer reported as heating.
+- Missing confirmation rejects the write with a HomeKit communication error. A late response from a poll that started before the timeout cannot clear the fault. The next valid poll started after the failure restores the reported state.
+- The tests cover interrupted writes, shutdown, queued changes, token refresh, invalid power and heating flags, preset selection and recovery. The MQTT wire test checks the command topic, payload and QoS.
 
-## Homebridge startup
+## Additional checks
 
-Homebridge 2.6.0 passed 12 checks across Node.js 22, 24 and 26. Each version started without a configured platform, discovered a simulated convector, restored its cached accessory after a restart and stayed running during a simulated cloud outage. Each process shut down cleanly.
+On Node.js 26.15.1 with Homebridge 2.6.0, a separate real-time simulation of two heaters confirmed a setpoint change after 1.835 seconds and rejected the other heater's unconfirmed Off command after 8.003 seconds. A slow MQTT connection completed after the write deadline without publishing the expired command. These are local simulation timings.
 
-The startup checks used a simulated loopback interface and MyTESY responses. No live credentials or physical heaters were used.
+The metadata check and npm packaging dry run passed. The locked dependency audit reported zero vulnerabilities.
