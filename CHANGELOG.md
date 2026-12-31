@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add optional AirSafe, Open Window, Anti-Frost and Child Lock switches, with plugin-wide and per-device options. Each appears only when MyTESY reports the setting.
+- Add AirSafe, Open Window, Anti-Frost and Child Lock switches, hidden by default, with plugin-wide and per-device options. Each appears only when MyTESY reports the setting.
 
 ## 1.0.3 — 2026-12-29
 

@@ -11,7 +11,7 @@ MyTESY cloud convectors in Apple Home, implemented from the cloud protocol in th
 - Exposes each convector as a native HomeKit **thermostat**, with **Off / Heat**, current temperature and a **10–30 °C** target in **1 °C** steps.
 - Shows active heating separately from a powered-on heater that is idle.
 - Adds optional **Comfort**, **Eco** and **Sleep** switches, on the same accessory.
-- Adds optional **AirSafe**, **Open Window**, **Anti-Frost** and **Child Lock** switches when MyTESY reports those settings.
+- Offers opt-in **AirSafe**, **Open Window**, **Anti-Frost** and **Child Lock** switches when MyTESY reports those settings.
 - Supports device naming and exclusions by MAC address, plus per-device preset visibility.
 - Restores accessories with stable IDs after a restart, preserving room assignments.
 - Keeps idle devices available even when their device timestamps stop advancing, following the supplied integration.
@@ -110,7 +110,9 @@ Apple Home may group the thermostat and switches into one accessory. Open its ac
 | Anti-Frost | `setAntiFrost` | `antiFrost` | `exposeAntiFrost` |
 | Child Lock | `setLockDevice` | `lockedDevice` | `exposeChildLock` |
 
-All four options default to `true` and can also be set per device. AirSafe only does something on models that have it. Open Window turns the detection feature on or off; it is not a window sensor. A scene or Siri request that turns off all switches also turns these off.
+All four switches are hidden by default. Set an option to `true` to show its switch on every heater, or set it to `true` or `false` in a device override, which takes priority over the plugin-wide setting. AirSafe only does something on models that have it. Open Window turns the detection feature on or off; it is not a window sensor. Once shown, these switches are included when a scene or Siri request turns off all switches, which can disable frost protection or unlock the heater controls.
+
+If MyTESY stops reporting a setting or sends an unrecognised value, its switch shows **No Response** and no command is sent. The thermostat stays available.
 
 ## Refresh and availability
 

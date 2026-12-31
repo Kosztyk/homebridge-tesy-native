@@ -40,25 +40,25 @@
       "exposeAirSafe": {
         "title": "Show AirSafe (UV) switch",
         "type": "boolean",
-        "default": true,
-        "description": "Only does something on models with AirSafe. Turn this off for other heaters."
+        "default": false,
+        "description": "Only does something on models with AirSafe."
       },
       "exposeOpenWindow": {
         "title": "Show Open Window switch",
         "type": "boolean",
-        "default": true,
+        "default": false,
         "description": "Turns open window detection on or off. It does not show whether a window is open."
       },
       "exposeAntiFrost": {
         "title": "Show Anti-Frost switch",
         "type": "boolean",
-        "default": true,
+        "default": false,
         "description": "Turns frost protection on or off."
       },
       "exposeChildLock": {
         "title": "Show Child Lock switch",
         "type": "boolean",
-        "default": true,
+        "default": false,
         "description": "Locks or unlocks the buttons on the heater."
       },
       "pollInterval": {
