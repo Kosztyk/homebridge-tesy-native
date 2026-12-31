@@ -11,6 +11,7 @@ MyTESY cloud convectors in Apple Home, implemented from the cloud protocol in th
 - Exposes each convector as a native HomeKit **thermostat**, with **Off / Heat**, current temperature and a **10–30 °C** target in **1 °C** steps.
 - Shows active heating separately from a powered-on heater that is idle.
 - Adds optional **Comfort**, **Eco** and **Sleep** switches, on the same accessory.
+- Adds optional **AirSafe**, **Open Window**, **Anti-Frost** and **Child Lock** switches when MyTESY reports those settings.
 - Supports device naming and exclusions by MAC address, plus per-device preset visibility.
 - Restores accessories with stable IDs after a restart, preserving room assignments.
 - Keeps idle devices available even when their device timestamps stop advancing, following the supplied integration.
@@ -27,7 +28,7 @@ MyTESY cloud convectors in Apple Home, implemented from the cloud protocol in th
 
 This version implements the new MyTESY convector protocol from your integration. It recognises snapshots containing `status`, `temp` and `current_temp`. Legacy TESY Cloud devices and electric water heaters use different commands and are not imported.
 
-The supplied Home Assistant integration also calculates energy estimates and exposes diagnostic sensors. This plugin provides the HomeKit thermostat and presets; it does not reproduce those energy/history sensors or expose unverified writable controls for UV, lock or anti-frost.
+The supplied Home Assistant integration also calculates energy estimates and exposes diagnostic sensors. This plugin provides the HomeKit thermostat and presets; it does not reproduce those energy/history sensors.
 
 ## Installation
 
@@ -99,6 +100,17 @@ MAC matching ignores letter case, colons and hyphens. Setting `exclude: true` re
 Preset temperature/time settings continue to use the values configured in MyTESY. A preset switch can remain selected while the thermostat is Off, just as the preset remains configured in the source integration. No cooling or automatic cooling mode is advertised.
 
 Apple Home may group the thermostat and switches into one accessory. Open its accessory settings and choose **Show as Separate Tiles** if you want separate tiles.
+
+## Heater setting switches
+
+| Switch | MyTESY command | Status field | Option |
+| --- | --- | --- | --- |
+| AirSafe | `setUV` | `uv` | `exposeAirSafe` |
+| Open Window | `setOpenedWindow` | `openedWindow` | `exposeOpenWindow` |
+| Anti-Frost | `setAntiFrost` | `antiFrost` | `exposeAntiFrost` |
+| Child Lock | `setLockDevice` | `lockedDevice` | `exposeChildLock` |
+
+All four options default to `true` and can also be set per device. AirSafe only does something on models that have it. Open Window turns the detection feature on or off; it is not a window sensor. A scene or Siri request that turns off all switches also turns these off.
 
 ## Refresh and availability
 

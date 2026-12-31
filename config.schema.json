@@ -37,6 +37,30 @@
         "default": true,
         "description": "Selecting a preset preserves the current heater power state. Turning the selected preset off returns to manual heating mode."
       },
+      "exposeAirSafe": {
+        "title": "Show AirSafe (UV) switch",
+        "type": "boolean",
+        "default": true,
+        "description": "Only does something on models with AirSafe. Turn this off for other heaters."
+      },
+      "exposeOpenWindow": {
+        "title": "Show Open Window switch",
+        "type": "boolean",
+        "default": true,
+        "description": "Turns open window detection on or off. It does not show whether a window is open."
+      },
+      "exposeAntiFrost": {
+        "title": "Show Anti-Frost switch",
+        "type": "boolean",
+        "default": true,
+        "description": "Turns frost protection on or off."
+      },
+      "exposeChildLock": {
+        "title": "Show Child Lock switch",
+        "type": "boolean",
+        "default": true,
+        "description": "Locks or unlocks the buttons on the heater."
+      },
       "pollInterval": {
         "title": "Cloud refresh interval (seconds)",
         "type": "integer",
@@ -96,6 +120,26 @@
             },
             "exposePresets": {
               "title": "Show preset switches for this device",
+              "type": "boolean",
+              "description": "If omitted, use the plugin-wide setting."
+            },
+            "exposeAirSafe": {
+              "title": "Show AirSafe (UV) switch for this device",
+              "type": "boolean",
+              "description": "If omitted, use the plugin-wide setting."
+            },
+            "exposeOpenWindow": {
+              "title": "Show Open Window switch for this device",
+              "type": "boolean",
+              "description": "If omitted, use the plugin-wide setting."
+            },
+            "exposeAntiFrost": {
+              "title": "Show Anti-Frost switch for this device",
+              "type": "boolean",
+              "description": "If omitted, use the plugin-wide setting."
+            },
+            "exposeChildLock": {
+              "title": "Show Child Lock switch for this device",
               "type": "boolean",
               "description": "If omitted, use the plugin-wide setting."
             }
