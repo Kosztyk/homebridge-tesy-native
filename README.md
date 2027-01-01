@@ -16,7 +16,7 @@ MyTESY cloud convectors in Apple Home, implemented from the cloud protocol in th
 - Restores accessories with stable IDs after a restart, preserving room assignments.
 - Keeps idle devices available even when their device timestamps stop advancing, following the supplied integration.
 - Reuses a secure MQTT connection for commands and polls device status every 30 seconds by default.
-- Waits for MyTESY to confirm power, temperature and preset changes. Apple Home receives a communication error if confirmation times out.
+- Waits for MyTESY to confirm power, temperature, preset and switch changes. Apple Home receives a communication error if confirmation times out.
 - Includes the Homebridge settings schema, ready-to-run JavaScript, tests, lockfile and a GitHub Actions test workflow in the source archive.
 
 ## Requirements and device scope
@@ -35,7 +35,7 @@ The supplied Home Assistant integration also calculates energy estimates and exp
 Search for `homebridge-tesy-native` in the Homebridge UI. To install a local build instead, copy the tarball created by `npm pack` to `/tmp` on your Homebridge host and run the following commands.
 
 ```bash
-sudo npm install -g /tmp/homebridge-tesy-native-1.0.3.tgz
+sudo npm install -g /tmp/homebridge-tesy-native-1.0.4.tgz
 sudo hb-service restart
 ```
 

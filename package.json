@@ -1,6 +1,6 @@
 {
   "name": "homebridge-tesy-native",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "TESY MyTESY cloud convectors for Homebridge: thermostats, temperature control and presets.",
   "displayName": "TESY Native",
   "main": "index.js",

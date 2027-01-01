@@ -1,3 +1,9 @@
+# TESY Native 1.0.4 validation
+
+The source for this release comes from [merge 27333a7](https://github.com/Kosztyk/homebridge-tesy-native/commit/27333a7ecbacf2bb7fc6df00f9c16ca9a1f6e066). All five jobs passed on the [pull request](https://github.com/Kosztyk/homebridge-tesy-native/actions/runs/52997553812) and on the [merged branch](https://github.com/Kosztyk/homebridge-tesy-native/actions/runs/53004965388).
+
+The suite covers hidden defaults, explicit opt-in, per-device overrides, missing and invalid settings, queued writes and recovery. The tests use simulated MyTESY responses and a local WebSocket broker. The contributor reported separate testing on a CN06AS in [PR #1](https://github.com/Kosztyk/homebridge-tesy-native/pull/1).
+
 # TESY Native 1.0.3 validation
 
 Tested on 29 December 2026 for [Homebridge review #1295](https://github.com/homebridge/plugins/issues/1295#issuecomment-8180128651). The test environment used real Homebridge characteristics, simulated MyTESY data and a local WebSocket broker. No physical heaters or live MyTESY accounts were used.

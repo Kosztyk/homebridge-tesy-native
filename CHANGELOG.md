@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 — 2026-12-31
 
-- Add AirSafe, Open Window, Anti-Frost and Child Lock switches, hidden by default, with plugin-wide and per-device options. Each appears only when MyTESY reports the setting.
+- Add AirSafe, Open Window detection, Anti-Frost and Child Lock switches for heaters that report those settings. All four are hidden by default. Enable them for the whole plugin or individually for each heater.
+- Wait for MyTESY to confirm switch changes. If a setting disappears or becomes invalid, its switch reports **No Response** and the thermostat stays available. The plugin checks queued writes again before sending them.
+- Add regression tests for missing settings, queued writes, switch visibility and device overrides.
+
+Thanks to [@mpopof](https://github.com/mpopof) for [PR #1](https://github.com/Kosztyk/homebridge-tesy-native/pull/1) and for testing all four switches on a CN06AS.
 
 ## 1.0.3 — 2026-12-29
 
